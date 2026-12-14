@@ -13,7 +13,7 @@ import (
 	"github.com/fatih/color"
 )
 
-var MIN_NODE_VERSION = "v24.0.0"
+var MIN_NODE_VERSION = "v26.15.0"
 var MIN_RUBY_VERSION = "v3.3.0"
 
 func main() {
