@@ -87,6 +87,10 @@ func auditNodePackages(upgradeAll bool) ([]UpgradeResult, error) {
 
 	issuesAfter, err := yarnAudit()
 
+	if err != nil {
+		log.Fatal(err)
+	}
+
 	for _, issue := range issuesAfter {
 		results = append(results, UpgradeResult{
 			Id:                 strconv.Itoa(issue.Data.Id),
@@ -142,7 +146,11 @@ func auditRubyGems(upgradeAll bool) ([]UpgradeResult, error) {
 			}
 		}
 
-		command("Upgrading gems...", append([]string{"bundle", "update"}, selectedGems...))
+		_, err := command("Upgrading gems...", append([]string{"bundle", "update"}, selectedGems...))
+
+		if err != nil {
+			log.Printf("Error upgrading gems: %s\n", err)
+		}
 	}
 
 	issuesAfter, err := bundlerAuditCheck()

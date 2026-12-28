@@ -2,8 +2,10 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log"
+	"os/exec"
 	"strings"
 )
 
@@ -29,12 +31,29 @@ type YarnInfoData struct {
 	Version string `json:"Version"`
 }
 
+// checkYarnInstalled returns an error if yarn can't be found on the PATH.
+func checkYarnInstalled() error {
+	if _, err := exec.LookPath("yarn"); err != nil {
+		return fmt.Errorf("yarn is required to audit Node packages, but it could not be run: %w", err)
+	}
+
+	return nil
+}
+
 func yarnAudit() ([]YarnIssue, error) {
 	var issues = []YarnIssue{}
 
 	out, err := command("Auditing packages...", []string{"yarn", "npm", "audit", "--recursive", "--no-deprecations", "--json"})
 
 	if err != nil {
+		var exitErr *exec.ExitError
+
+		// Yarn exits with a non-zero code if there are vulnerabilities, but any
+		// other kind of error means that it didn't run at all
+		if !errors.As(err, &exitErr) {
+			return nil, fmt.Errorf("failed to run yarn: %w", err)
+		}
+
 		for _, line := range strings.Split(string(out), "\n") {
 			if strings.TrimSpace(line) != "" {
 				issue := YarnIssue{}
@@ -46,6 +65,11 @@ func yarnAudit() ([]YarnIssue, error) {
 
 				issues = append(issues, issue)
 			}
+		}
+
+		// A failure without any reported issues means that the audit itself failed
+		if len(issues) == 0 {
+			return nil, fmt.Errorf("yarn audit failed: %w\n%s", err, exitErr.Stderr)
 		}
 	}
 
