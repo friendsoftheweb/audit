@@ -74,7 +74,7 @@ func auditNodePackages(upgradeAll bool) ([]UpgradeResult, error) {
 	if len(selectedPackages) == 0 {
 		fmt.Println("No packages selected. Aborting...")
 
-		return results, nil
+		return yarnUpgradeResults(issuesBefore), nil
 	}
 
 	for _, packageName := range selectedPackages {
@@ -91,7 +91,13 @@ func auditNodePackages(upgradeAll bool) ([]UpgradeResult, error) {
 		log.Fatal(err)
 	}
 
-	for _, issue := range issuesAfter {
+	return yarnUpgradeResults(issuesAfter), nil
+}
+
+func yarnUpgradeResults(issues []YarnIssue) []UpgradeResult {
+	var results = []UpgradeResult{}
+
+	for _, issue := range issues {
 		results = append(results, UpgradeResult{
 			Id:                 strconv.Itoa(issue.Data.Id),
 			PackageName:        issue.PackageName,
@@ -102,7 +108,7 @@ func auditNodePackages(upgradeAll bool) ([]UpgradeResult, error) {
 		})
 	}
 
-	return results, nil
+	return results
 }
 
 func auditRubyGems(upgradeAll bool) ([]UpgradeResult, error) {
