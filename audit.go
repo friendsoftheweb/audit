@@ -74,7 +74,7 @@ func auditNodePackages(upgradeAll bool) ([]UpgradeResult, error) {
 	if len(selectedPackages) == 0 {
 		fmt.Println("No packages selected. Aborting...")
 
-		return results, nil
+		return yarnUpgradeResults(issuesBefore), nil
 	}
 
 	for _, packageName := range selectedPackages {
@@ -87,7 +87,17 @@ func auditNodePackages(upgradeAll bool) ([]UpgradeResult, error) {
 
 	issuesAfter, err := yarnAudit()
 
-	for _, issue := range issuesAfter {
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	return yarnUpgradeResults(issuesAfter), nil
+}
+
+func yarnUpgradeResults(issues []YarnIssue) []UpgradeResult {
+	var results = []UpgradeResult{}
+
+	for _, issue := range issues {
 		results = append(results, UpgradeResult{
 			Id:                 strconv.Itoa(issue.Data.Id),
 			PackageName:        issue.PackageName,
@@ -98,7 +108,7 @@ func auditNodePackages(upgradeAll bool) ([]UpgradeResult, error) {
 		})
 	}
 
-	return results, nil
+	return results
 }
 
 func auditRubyGems(upgradeAll bool) ([]UpgradeResult, error) {
@@ -142,7 +152,18 @@ func auditRubyGems(upgradeAll bool) ([]UpgradeResult, error) {
 			}
 		}
 
-		command("Upgrading gems...", append([]string{"bundle", "update"}, selectedGems...))
+		// Running `bundle update` without any gem names would update every gem
+		if len(selectedGems) == 0 {
+			fmt.Println("No gems selected. Aborting...")
+
+			return bundlerUpgradeResults(issuesBefore), nil
+		}
+
+		_, err := command("Upgrading gems...", append([]string{"bundle", "update"}, selectedGems...))
+
+		if err != nil {
+			log.Printf("Error upgrading gems: %s\n", err)
+		}
 	}
 
 	issuesAfter, err := bundlerAuditCheck()
@@ -151,7 +172,13 @@ func auditRubyGems(upgradeAll bool) ([]UpgradeResult, error) {
 		return results, err
 	}
 
-	for _, issue := range issuesAfter {
+	return bundlerUpgradeResults(issuesAfter), nil
+}
+
+func bundlerUpgradeResults(issues []BundlerIssue) []UpgradeResult {
+	var results = []UpgradeResult{}
+
+	for _, issue := range issues {
 		results = append(results, UpgradeResult{
 			PackageName:     issue.Gem.Name,
 			Severity:        issue.Advisory.Criticality,
@@ -161,5 +188,5 @@ func auditRubyGems(upgradeAll bool) ([]UpgradeResult, error) {
 		})
 	}
 
-	return results, nil
+	return results
 }

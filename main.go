@@ -13,7 +13,7 @@ import (
 	"github.com/fatih/color"
 )
 
-var MIN_NODE_VERSION = "v26.15.0"
+var MIN_NODE_VERSION = "v26.15.1"
 var MIN_RUBY_VERSION = "v3.3.0"
 
 func main() {
@@ -118,6 +118,12 @@ func main() {
 	rubyProject := fileExists("Gemfile")
 
 	if nodeProject {
+		if err := checkYarnInstalled(); err != nil {
+			fmt.Println(color.RedString("%s", err))
+
+			os.Exit(1)
+		}
+
 		err := checkNodeVersion(MIN_NODE_VERSION)
 
 		if err != nil {
@@ -132,6 +138,12 @@ func main() {
 	}
 
 	if rubyProject {
+		if err := checkBundlerInstalled(); err != nil {
+			fmt.Println(color.RedString("%s", err))
+
+			os.Exit(1)
+		}
+
 		err := checkRubyVersion(MIN_RUBY_VERSION)
 
 		if err != nil {
@@ -169,7 +181,13 @@ func main() {
 	}
 
 	if rubyProject {
-		rubyResults, _ = auditRubyGems(upgradeAll)
+		rubyResults, err = auditRubyGems(upgradeAll)
+
+		if err != nil {
+			fmt.Println(color.RedString("%s", err))
+
+			os.Exit(1)
+		}
 	}
 
 	if len(nodeResults) > 0 {
