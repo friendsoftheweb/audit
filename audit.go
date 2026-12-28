@@ -150,7 +150,7 @@ func auditRubyGems(upgradeAll bool) ([]UpgradeResult, error) {
 		if len(selectedGems) == 0 {
 			fmt.Println("No gems selected. Aborting...")
 
-			return results, nil
+			return bundlerUpgradeResults(issuesBefore), nil
 		}
 
 		_, err := command("Upgrading gems...", append([]string{"bundle", "update"}, selectedGems...))
@@ -166,7 +166,13 @@ func auditRubyGems(upgradeAll bool) ([]UpgradeResult, error) {
 		return results, err
 	}
 
-	for _, issue := range issuesAfter {
+	return bundlerUpgradeResults(issuesAfter), nil
+}
+
+func bundlerUpgradeResults(issues []BundlerIssue) []UpgradeResult {
+	var results = []UpgradeResult{}
+
+	for _, issue := range issues {
 		results = append(results, UpgradeResult{
 			PackageName:     issue.Gem.Name,
 			Severity:        issue.Advisory.Criticality,
@@ -176,5 +182,5 @@ func auditRubyGems(upgradeAll bool) ([]UpgradeResult, error) {
 		})
 	}
 
-	return results, nil
+	return results
 }
