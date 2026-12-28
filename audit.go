@@ -146,6 +146,13 @@ func auditRubyGems(upgradeAll bool) ([]UpgradeResult, error) {
 			}
 		}
 
+		// Running `bundle update` without any gem names would update every gem
+		if len(selectedGems) == 0 {
+			fmt.Println("No gems selected. Aborting...")
+
+			return results, nil
+		}
+
 		_, err := command("Upgrading gems...", append([]string{"bundle", "update"}, selectedGems...))
 
 		if err != nil {
